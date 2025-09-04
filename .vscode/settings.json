@@ -1,0 +1,4 @@
+{
+  "security-mcp.serverPath": "${workspaceFolder}/dist/index.js",
+  "security-mcp.autoScan": true
+}
