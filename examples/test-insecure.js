@@ -12,4 +12,4 @@ function displayContent(userInput) {
 }
 
 const jwt = require('jsonwebtoken');
-const token = jwt.sign({user: 'admin'}, 'secret123');
+const token = jwt.sign({user: 'admin'}, 'secret123'); 
