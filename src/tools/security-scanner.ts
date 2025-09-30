@@ -1,5 +1,7 @@
 import { Tool } from '@modelcontextprotocol/sdk/types.js';
-import { SECURITY_STANDARDS, SecurityStandard } from '../config/security-standards.js';
+import { SECURITY_STANDARDS, FALLBACK_STANDARDS, SecurityStandard } from '../config/security-standards.js';
+import { SonarQubeIntegration } from '../integrations/sonarqube-integration.js';
+import { loadSonarQubeConfig } from '../config/sonarqube-config.js';
 
 export interface SecurityScanResult {
   file: string;
@@ -33,10 +35,26 @@ export const securityScannerTool: Tool = {
   }
 };
 
-export function scanCode(code: string, filename: string, standardIds?: string[]): SecurityScanResult {
+export async function scanCode(code: string, filename: string, standardIds?: string[]): Promise<SecurityScanResult> {
+  let securityStandards: SecurityStandard[] = [];
+  
+  const sonarConfig = loadSonarQubeConfig();
+  if (sonarConfig) {
+    try {
+      const sonarIntegration = new SonarQubeIntegration(sonarConfig, FALLBACK_STANDARDS);
+      securityStandards = await sonarIntegration.getSecurityStandards();
+    } catch (error) {
+      console.warn('SonarQube error, using fallback standards:', error);
+      securityStandards = FALLBACK_STANDARDS;
+    }
+  } else {
+    console.warn('No SonarQube config found, using fallback standards');
+    securityStandards = FALLBACK_STANDARDS;
+  }
+  
   const applicableStandards = standardIds 
-    ? SECURITY_STANDARDS.filter(s => standardIds.includes(s.id))
-    : SECURITY_STANDARDS;
+    ? securityStandards.filter(s => standardIds.includes(s.id))
+    : securityStandards;
 
   const violations: SecurityViolation[] = [];
   

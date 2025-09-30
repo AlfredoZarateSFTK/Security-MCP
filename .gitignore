@@ -4,3 +4,5 @@ dist/
 security-report-*.txt
 .DS_Store
 Thumbs.db
+.cache/
+sonarqube.config.json

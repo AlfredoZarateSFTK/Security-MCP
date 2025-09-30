@@ -29,7 +29,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   switch (name) {
     case 'security_scan': {
       const { code, filename, standards } = args as any;
-      const result = scanCode(code, filename, standards);
+      const result = await scanCode(code, filename, standards);
       return {
         content: [
           {
