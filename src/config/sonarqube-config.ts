@@ -1,4 +1,5 @@
 import { SonarQubeConfig } from '../integrations/sonarqube-client.js';
+import { InputSanitizer } from '../utils/input-sanitizer.js';
 
 export function loadSonarQubeConfig(): SonarQubeConfig | null {
   // Try environment variables first
@@ -24,12 +25,17 @@ function loadFromEnvironment(): SonarQubeConfig | null {
     return null;
   }
 
-  return {
-    serverUrl,
-    token,
-    organization: process.env.SONARQUBE_ORG,
-    qualityProfile: process.env.SONARQUBE_PROFILE || 'Sonar way'
-  };
+  try {
+    return {
+      serverUrl: InputSanitizer.sanitizeUrl(serverUrl),
+      token,
+      organization: process.env.SONARQUBE_ORG ? InputSanitizer.sanitizeOrganization(process.env.SONARQUBE_ORG) : undefined,
+      qualityProfile: process.env.SONARQUBE_PROFILE || 'Sonar way'
+    };
+  } catch (error) {
+    console.warn('Invalid SonarQube environment configuration:', error instanceof Error ? error.message : error);
+    return null;
+  }
 }
 
 function loadFromFile(): SonarQubeConfig | null {

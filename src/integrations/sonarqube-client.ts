@@ -1,3 +1,5 @@
+import { InputSanitizer } from '../utils/input-sanitizer.js';
+
 export interface SonarQubeConfig {
   serverUrl: string;
   token: string;
@@ -20,13 +22,21 @@ export class SonarQubeClient {
   private baseUrl: string;
 
   constructor(config: SonarQubeConfig) {
-    this.config = config;
-    this.baseUrl = `${config.serverUrl}/api`;
+    // Sanitize configuration
+    this.config = {
+      ...config,
+      serverUrl: InputSanitizer.sanitizeUrl(config.serverUrl),
+      organization: config.organization ? InputSanitizer.sanitizeOrganization(config.organization) : undefined
+    };
+    this.baseUrl = `${this.config.serverUrl}/api`;
   }
 
   async getRules(languages: string[] = ['js', 'ts', 'py', 'java']): Promise<SonarQubeRule[]> {
+    // Sanitize languages
+    const sanitizedLanguages = languages.map(lang => InputSanitizer.sanitizeLanguage(lang));
+    
     const params = new URLSearchParams({
-      languages: languages.join(','),
+      languages: sanitizedLanguages.join(','),
       types: 'VULNERABILITY,SECURITY_HOTSPOT',
       activation: 'true',
       ps: '500'
@@ -51,14 +61,20 @@ export class SonarQubeClient {
     return data.rules || [];
   }
 
-  async getQualityProfile(language: string): Promise<any> {
+  async getQualityProfile(language: string, projectKey?: string): Promise<any> {
+    const sanitizedLanguage = InputSanitizer.sanitizeLanguage(language);
+    
     const params = new URLSearchParams({
-      language,
+      language: sanitizedLanguage,
       qualityProfile: this.config.qualityProfile || 'Sonar way'
     });
 
     if (this.config.organization) {
       params.append('organization', this.config.organization);
+    }
+    
+    if (projectKey) {
+      params.append('project', InputSanitizer.sanitizeProjectKey(projectKey));
     }
 
     const response = await fetch(`${this.baseUrl}/qualityprofiles/search?${params}`, {
